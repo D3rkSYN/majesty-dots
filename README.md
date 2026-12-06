@@ -17,7 +17,7 @@ Red/black KDE Plasma 6 setup on CachyOS, made by **[D3rkSYN](https://github.com/
 | `kwin-effects/kwin6_effect_majesty_pixels` | Window close effect (red pixelate, fork of Burn-My-Windows, GPLv3) |
 | `lockscreen` | Patches the Plasma lockscreen + OSD (restyled login, clock); a pacman hook re-applies it after updates |
 | `plymouth` | Boot splash |
-| `sddm` | Config for the [SilentSDDM](https://github.com/uiriansan/SilentSDDM) theme |
+| `sddm` | Own Majesty SDDM theme (`install-theme.sh`, digit rain + lockscreen-style login), or a config for the [SilentSDDM](https://github.com/uiriansan/SilentSDDM) theme (`install.sh`) |
 | `gamemode` | User service that pauses animations / visualizers while a game is running |
 | `terminal` | kitty, cava, fastfetch |
 
@@ -27,7 +27,8 @@ git clone https://github.com/D3rkSYN/majesty-dots.git && cd majesty-dots
 ./install.sh                    # user-level stuff
 sudo sh lockscreen/install.sh   # optional, patches system files
 sudo sh plymouth/install.sh     # optional, needs your own statue.png + logo.png (see below)
-sudo sh sddm/install.sh         # optional, needs SilentSDDM installed
+sudo sh sddm/install-theme.sh   # optional, own Majesty SDDM theme
+# or: sudo sh sddm/install.sh   # SilentSDDM config instead
 ```
 Then pick the widgets/effects in Plasma settings. Restart plasmashell with
 `systemctl --user restart plasma-plasmashell`.
