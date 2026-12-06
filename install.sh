@@ -16,6 +16,6 @@ for p in kitty cava fastfetch; do
   [ -e "$C/$p" ] && cp -r "$C/$p" "$C/$p.bak-$(date +%s)"
   mkdir -p "$C/$p"; cp -r "$D/terminal/$p/"* "$C/$p/"
 done
-plasma-apply-colorscheme Majesty || true
+if [ -n "$WAYLAND_DISPLAY$DISPLAY" ]; then plasma-apply-colorscheme Majesty || true; else echo "No Plasma session: apply the Majesty colour scheme in System Settings."; fi
 echo "Done. Optional: systemctl --user enable --now majesty-gamemode"
 echo "System parts: sudo sh lockscreen/install.sh | sudo sh plymouth/install.sh | sudo sh sddm/install.sh"
