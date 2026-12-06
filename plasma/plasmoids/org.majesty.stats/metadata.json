@@ -1,7 +1,7 @@
 {
     "KPackageStructure": "Plasma/Applet",
     "KPlugin": {
-        "Authors": [{ "Name": "Majesty" }],
+        "Authors": [{ "Name": "D3rkSYN" }],
         "Category": "System Information",
         "Description": "Majesty-styled system monitor",
         "Icon": "utilities-system-monitor",

@@ -1,6 +1,12 @@
 # Majesty – red KDE Plasma 6 rice
 
-Red/black KDE Plasma 6 setup on CachyOS.
+Red/black KDE Plasma 6 setup on CachyOS, made by **[D3rkSYN](https://github.com/D3rkSYN)**.
+
+![Desktop](screenshots/desktop.png)
+
+![Ultrawide with widgets](screenshots/ultrawide.png)
+
+<p align="center"><img src="screenshots/menu.png" width="700" alt="App launcher"></p>
 
 ## What's inside
 | Folder | What it is |
@@ -40,3 +46,10 @@ Use at your own risk – the lockscreen patch modifies files in `/usr/share/plas
 Add your own before installing:
 - `plasma/wallpapers/org.majesty.screensaver/contents/images/crown.png` – crown shown on the screensaver
 - `plymouth/majesty/statue.png`, `plymouth/majesty/logo.png` – boot splash artwork
+
+## Credits
+- **Rice, widgets, lockscreen, screensaver, plymouth & gamemode:** [D3rkSYN](https://github.com/D3rkSYN)
+- Majesty Pixels effect is based on [Burn-My-Windows](https://github.com/Schneegans/Burn-My-Windows) by Simon Schneegans (GPLv3)
+- SDDM theme: [SilentSDDM](https://github.com/uiriansan/SilentSDDM) by uiriansan
+
+If you use or share parts of this rice, please credit D3rkSYN and link back to this repo. ♛

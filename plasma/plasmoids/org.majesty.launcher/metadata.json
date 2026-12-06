@@ -1,7 +1,7 @@
 {
     "KPackageStructure": "Plasma/Applet",
     "KPlugin": {
-        "Authors": [{ "Name": "Majesty" }],
+        "Authors": [{ "Name": "D3rkSYN" }],
         "Category": "Application Launchers",
         "Description": "Majesty-styled application launcher",
         "Icon": "start-here-kde",

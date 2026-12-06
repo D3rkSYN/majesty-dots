@@ -1,7 +1,7 @@
 {
     "KPackageStructure": "Plasma/Applet",
     "KPlugin": {
-        "Authors": [{ "Name": "Majesty" }],
+        "Authors": [{ "Name": "D3rkSYN" }],
         "Category": "Multimedia",
         "Description": "Majesty-styled now playing widget",
         "Icon": "view-media-track",
