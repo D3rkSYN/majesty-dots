@@ -124,8 +124,8 @@ PlasmoidItem {
         Image {
             id: crown
             anchors.centerIn: parent
-            // the panel island frame sits ~2px left of the widget's own centre
-            anchors.horizontalCenterOffset: -2
+            // the panel island frame sits ~1px left of the widget's own centre
+            anchors.horizontalCenterOffset: -1
             width: parent.height * 0.56; height: width
             source: "../icons/crown.svg"
             sourceSize: Qt.size(width * 2, height * 2)
