@@ -37,7 +37,7 @@ Undo lockscreen patch: `sudo sh lockscreen/unpatch.sh`.
 ## Also used (not included, install separately)
 - Window open effect: Burn-My-Windows KWin port (`fire`)
 - Panel Colorizer, Smart Video Wallpaper Reborn
-- Fonts: [Anurati](https://www.dafont.com/anurati.font), [Poppins](https://fonts.google.com/specimen/Poppins) (needed by lockscreen/SDDM – drop them into `lockscreen/files/majesty-fonts/` and `sddm/fonts/` before installing)
+- Fonts: [Anurati](https://befonts.com/anurati-font.html), [Poppins](https://fonts.google.com/specimen/Poppins) (needed by lockscreen/SDDM – drop them into `lockscreen/files/majesty-fonts/` and `sddm/fonts/` before installing)
 - Wallpapers are not included
 
 Use at your own risk – the lockscreen patch modifies files in `/usr/share/plasma`.
