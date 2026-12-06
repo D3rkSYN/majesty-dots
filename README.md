@@ -26,7 +26,7 @@ Red/black KDE Plasma 6 setup on CachyOS, made by **[D3rkSYN](https://github.com/
 git clone https://github.com/D3rkSYN/majesty-dots.git && cd majesty-dots
 ./install.sh                    # user-level stuff
 sudo sh lockscreen/install.sh   # optional, patches system files
-sudo sh plymouth/install.sh     # optional
+sudo sh plymouth/install.sh     # optional, needs your own statue.png + logo.png (see below)
 sudo sh sddm/install.sh         # optional, needs SilentSDDM installed
 ```
 Then pick the widgets/effects in Plasma settings. Restart plasmashell with
