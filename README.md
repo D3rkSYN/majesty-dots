@@ -23,7 +23,7 @@ Red/black KDE Plasma 6 setup on CachyOS, made by **[D3rkSYN](https://github.com/
 
 ## Install
 ```sh
-git clone <this repo> && cd majesty-dots
+git clone https://github.com/D3rkSYN/majesty-dots.git && cd majesty-dots
 ./install.sh                    # user-level stuff
 sudo sh lockscreen/install.sh   # optional, patches system files
 sudo sh plymouth/install.sh     # optional
