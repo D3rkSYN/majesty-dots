@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "Majesty" }],
+        "Category": "Multimedia",
+        "Description": "Majesty-styled now playing widget",
+        "Icon": "view-media-track",
+        "Id": "org.majesty.music",
+        "License": "GPLv3",
+        "Name": "Majesty Music",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

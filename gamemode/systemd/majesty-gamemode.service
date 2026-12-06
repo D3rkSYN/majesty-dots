@@ -1,0 +1,11 @@
+[Unit]
+Description=Majesty: pause animations while a game runs
+After=plasma-plasmashell.service
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=%h/.local/bin/majesty-gamemode
+Restart=on-failure
+
+[Install]
+WantedBy=graphical-session.target

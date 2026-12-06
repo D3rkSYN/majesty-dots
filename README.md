@@ -1,0 +1,42 @@
+# Majesty – red KDE Plasma 6 rice
+
+Red/black KDE Plasma 6 setup on CachyOS.
+
+## What's inside
+| Folder | What it is |
+|---|---|
+| `plasma/plasmoids` | Custom widgets: launcher, music player, system stats |
+| `plasma/wallpapers/org.majesty.screensaver` | Lockscreen screensaver (GPU shader digit rain, particles, clock) |
+| `color-schemes`, `konsole` | Majesty colour scheme for Plasma + Konsole |
+| `kwin-effects/kwin6_effect_majesty_pixels` | Window close effect (red pixelate, fork of Burn-My-Windows, GPLv3) |
+| `lockscreen` | Patches the Plasma lockscreen + OSD (restyled login, clock); a pacman hook re-applies it after updates |
+| `plymouth` | Boot splash |
+| `sddm` | Config for the [SilentSDDM](https://github.com/uiriansan/SilentSDDM) theme |
+| `gamemode` | User service that pauses animations / visualizers while a game is running |
+| `terminal` | kitty, cava, fastfetch |
+
+## Install
+```sh
+git clone <this repo> && cd majesty-dots
+./install.sh                    # user-level stuff
+sudo sh lockscreen/install.sh   # optional, patches system files
+sudo sh plymouth/install.sh     # optional
+sudo sh sddm/install.sh         # optional, needs SilentSDDM installed
+```
+Then pick the widgets/effects in Plasma settings. Restart plasmashell with
+`systemctl --user restart plasma-plasmashell`.
+
+Undo lockscreen patch: `sudo sh lockscreen/unpatch.sh`.
+
+## Also used (not included, install separately)
+- Window open effect: Burn-My-Windows KWin port (`fire`)
+- Panel Colorizer, Smart Video Wallpaper Reborn
+- Fonts: [Anurati](https://www.dafont.com/anurati.font), [Poppins](https://fonts.google.com/specimen/Poppins) (needed by lockscreen/SDDM – drop them into `lockscreen/files/majesty-fonts/` and `sddm/fonts/` before installing)
+- Wallpapers are not included
+
+Use at your own risk – the lockscreen patch modifies files in `/usr/share/plasma`.
+
+## Images not included
+Add your own before installing:
+- `plasma/wallpapers/org.majesty.screensaver/contents/images/crown.png` – crown shown on the screensaver
+- `plymouth/majesty/statue.png`, `plymouth/majesty/logo.png` – boot splash artwork

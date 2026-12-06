@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "Majesty" }],
+        "Category": "Application Launchers",
+        "Description": "Majesty-styled application launcher",
+        "Icon": "start-here-kde",
+        "Id": "org.majesty.launcher",
+        "License": "GPLv3",
+        "Name": "Majesty Launcher",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-Provides": ["org.kde.plasma.launchermenu"]
+}

@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Wallpaper",
+    "KPlugin": {
+        "Authors": [{ "Name": "Majesty" }],
+        "Category": "",
+        "Description": "Red crown screensaver with particles and digit rain",
+        "Icon": "preferences-desktop-screensaver",
+        "Id": "org.majesty.screensaver",
+        "License": "GPL-2.0+",
+        "Name": "Majesty Screensaver",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "Majesty" }],
+        "Category": "System Information",
+        "Description": "Majesty-styled system monitor",
+        "Icon": "utilities-system-monitor",
+        "Id": "org.majesty.stats",
+        "License": "GPLv3",
+        "Name": "Majesty Stats",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Majesty
+Description=Black & blood red. The crown rises.
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/majesty
+ScriptFile=/usr/share/plymouth/themes/majesty/majesty.script

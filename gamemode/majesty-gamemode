@@ -1,0 +1,83 @@
+#!/bin/bash
+# majesty-gamemode: pauses the rice's decorative animations while a game runs
+# (video wallpapers, music/stats widget animations, KDE UI animations) and
+# restores everything as soon as no game is running anymore.
+RUNTIME="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+FLAG="$RUNTIME/majesty-gaming"          # video wallpapers poll this
+STATE="$HOME/.local/state/majesty-gamemode"
+mkdir -p "$STATE"
+
+game_running() {
+    # Steam: the reaper process carries the AppId of the running game
+    pgrep -a -x reaper 2>/dev/null | grep -q 'AppId=[1-9]' && return 0
+    pgrep -x 'gamescope|gamescope-wl' >/dev/null && return 0
+    # Wine/Proton (Steam, Lutris, Heroic): a process whose program is a .exe
+    local f a0
+    for f in /proc/[0-9]*/cmdline; do
+        { IFS= read -r -d '' a0 < "$f"; } 2>/dev/null || continue
+        [[ ${a0,,} == *.exe ]] && return 0
+    done
+    return 1
+}
+
+plasma() { qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$1" 2>/dev/null; }
+
+widgets() {   # $1 = true|false
+    plasma "
+        for (const c of desktops().concat(panels()))
+            for (const w of c.widgets())
+                if (w.type == 'org.majesty.music' || w.type == 'org.majesty.stats') {
+                    w.currentConfigGroup = ['General'];
+                    w.writeConfig('GamePaused', $1);
+                }" >/dev/null
+}
+
+visualizer() {   # $1 = framerate to set; prints the previous one
+    plasma "
+        for (const c of desktops().concat(panels()))
+            for (const w of c.widgets())
+                if (w.type == 'luisbocanegra.audio.visualizer') {
+                    w.currentConfigGroup = ['General'];
+                    print(w.readConfig('framerate', 60));
+                    w.writeConfig('framerate', $1);
+                }" | head -n1
+}
+
+pause() {
+    touch "$FLAG"
+    widgets true
+    if [ ! -f "$STATE/anim" ]; then
+        kreadconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor --default 1 > "$STATE/anim"
+    fi
+    kwriteconfig6 --notify --file kdeglobals --group KDE --key AnimationDurationFactor 0
+    if [ ! -f "$STATE/framerate" ]; then
+        visualizer 1 > "$STATE/framerate"
+    fi
+    echo "game detected: animations paused"
+}
+
+resume() {
+    rm -f "$FLAG"
+    widgets false
+    if [ -f "$STATE/anim" ]; then
+        kwriteconfig6 --notify --file kdeglobals --group KDE --key AnimationDurationFactor "$(cat "$STATE/anim")"
+        rm -f "$STATE/anim"
+    fi
+    if [ -s "$STATE/framerate" ]; then
+        visualizer "$(cat "$STATE/framerate")" >/dev/null
+        rm -f "$STATE/framerate"
+    fi
+    echo "no game running: animations resumed"
+}
+
+trap 'resume; exit 0' TERM INT
+resume                      # clean state on start (e.g. after a crash)
+paused=0
+while true; do
+    if game_running; then
+        [ $paused -eq 0 ] && { pause; paused=1; }
+    else
+        [ $paused -eq 1 ] && { resume; paused=0; }
+    fi
+    sleep 3 & wait $!
+done

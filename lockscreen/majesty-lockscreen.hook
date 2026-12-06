@@ -1,0 +1,11 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = plasma-desktop
+Target = plasma-workspace
+
+[Action]
+Description = Re-applying Majesty lockscreen + OSD...
+When = PostTransaction
+Exec = /usr/local/share/majesty-lockscreen/patch.sh

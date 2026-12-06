@@ -1,0 +1,105 @@
+// ── MAJESTY plymouth theme ──
+Window.SetBackgroundTopColor(0, 0, 0);
+Window.SetBackgroundBottomColor(0, 0, 0);
+
+W = Window.GetWidth();
+H = Window.GetHeight();
+
+statue_img = Image("statue.png");
+sh = H;
+sw = statue_img.GetWidth() * sh / statue_img.GetHeight();
+statue = Sprite(statue_img.Scale(sw, sh));
+statue.SetX(Window.GetX() + W / 2 - sw / 2);
+statue.SetY(Window.GetY());
+statue.SetZ(1);
+statue.SetOpacity(0);
+
+logo_img = Image("logo.png");
+lw = logo_img.GetWidth() * 0.8; lh = logo_img.GetHeight() * 0.8;
+logo = Sprite(logo_img.Scale(lw, lh));
+logo.SetX(Window.GetX() + W / 2 - lw / 2);
+logo.SetY(Window.GetY() + H * 0.5 - lh / 2);
+logo.SetZ(10);
+logo.SetOpacity(0);
+
+tag_img = Image("tagline.png");
+tag = Sprite(tag_img);
+tag.SetX(Window.GetX() + W / 2 - tag_img.GetWidth() / 2);
+tag.SetY(Window.GetY() + H * 0.5 + lh / 2 + 46);
+tag.SetZ(10);
+tag.SetOpacity(0);
+
+barw = Math.Int(lw * 0.8);
+track = Sprite(Image("track.png").Scale(barw, 2));
+track.SetX(Window.GetX() + W / 2 - barw / 2);
+track.SetY(Window.GetY() + H * 0.5 + lh / 2 + 26);
+track.SetZ(10);
+track.SetOpacity(0);
+bar_img = Image("bar.png");
+bar = Sprite();
+bar.SetY(Window.GetY() + H * 0.5 + lh / 2 + 26);
+bar.SetZ(11);
+
+t = 0;
+progress = 0;
+fun refresh() {
+    t++;
+    a = Math.Min(t / 90, 1);          // ~1.5 s fade-in at 60 fps
+    statue.SetOpacity(a * 0.30);
+    logo.SetOpacity(a);
+    track.SetOpacity(a);
+    tag.SetOpacity(Math.Min(Math.Max((t - 40) / 60, 0), 1));
+    w = Math.Int(barw * progress);
+    if (w < 1) w = 1;
+    bar.SetImage(bar_img.Scale(w, 2));
+    bar.SetX(Window.GetX() + W / 2 - w / 2);
+    bar.SetOpacity(a);
+}
+Plymouth.SetRefreshFunction(refresh);
+
+fun boot_progress(duration, p) { progress = p; }
+Plymouth.SetBootProgressFunction(boot_progress);
+
+// ── password prompt (LUKS) ──
+entry_img = Image("entry.png");
+bullet_img = Image("bullet.png");
+entry = Sprite(entry_img);
+entry.SetX(Window.GetX() + W / 2 - entry_img.GetWidth() / 2);
+entry.SetY(Window.GetY() + H * 0.72);
+entry.SetZ(20);
+entry.SetOpacity(0);
+prompt_sprite = Sprite();
+prompt_sprite.SetZ(20);
+
+fun display_password(prompt, count) {
+    entry.SetOpacity(1);
+    pi = Image.Text(prompt, 1, 0.48, 0.48);
+    prompt_sprite.SetImage(pi);
+    prompt_sprite.SetX(Window.GetX() + W / 2 - pi.GetWidth() / 2);
+    prompt_sprite.SetY(Window.GetY() + H * 0.72 - 34);
+    prompt_sprite.SetOpacity(1);
+    for (i = 0; bullets[i] || i < count; i++) {
+        if (!bullets[i]) { bullets[i] = Sprite(bullet_img); bullets[i].SetZ(21); }
+        bullets[i].SetX(Window.GetX() + W / 2 - count * 8 + i * 16);
+        bullets[i].SetY(Window.GetY() + H * 0.72 - 16);
+        bullets[i].SetOpacity(i < count);
+    }
+}
+Plymouth.SetDisplayPasswordFunction(display_password);
+
+fun display_normal() {
+    entry.SetOpacity(0);
+    prompt_sprite.SetOpacity(0);
+    for (i = 0; bullets[i]; i++) bullets[i].SetOpacity(0);
+}
+Plymouth.SetDisplayNormalFunction(display_normal);
+
+msg = Sprite();
+msg.SetZ(30);
+fun show_message(text) {
+    mi = Image.Text(text, 1, 0.48, 0.48);
+    msg.SetImage(mi);
+    msg.SetX(Window.GetX() + W / 2 - mi.GetWidth() / 2);
+    msg.SetY(Window.GetY() + H * 0.9);
+}
+Plymouth.SetMessageFunction(show_message);
