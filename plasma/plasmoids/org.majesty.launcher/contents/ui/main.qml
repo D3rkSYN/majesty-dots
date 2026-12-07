@@ -116,7 +116,7 @@ PlasmoidItem {
             anchors.centerIn: parent
             anchors.horizontalCenterOffset: -1
             width: parent.height * 0.56; height: width
-            source: "../icons/crown.svg"
+            source: "../icons/cachyos.svg"
             sourceSize: Qt.size(width * 2, height * 2)
             scale: btn.pressed ? 0.88 : (btn.containsMouse ? 1.08 : 1)
             Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack } }
@@ -169,7 +169,7 @@ PlasmoidItem {
                     id: crownBig
                     anchors.verticalCenter: parent.verticalCenter
                     width: 32; height: 32
-                    source: "../icons/crown.svg"
+                    source: "../icons/cachyos.svg"
                     sourceSize: Qt.size(64, 64)
                 }
                 Column {

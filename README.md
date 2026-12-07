@@ -46,6 +46,9 @@ majesty-update --check    # only check
 systemctl --user enable --now majesty-update-check.timer   # weekly check with a desktop notification
 ```
 
+Panel Colorizer: load the `Majesty` preset, and for monochrome tray icons import the icon fix
+(Panel Colorizer settings → Text and icons fix → Import, then restart plasmashell).
+
 The updater only refreshes the user-level parts. If the changelog mentions the lockscreen,
 SDDM or Plymouth, re-run those installers with `sudo`.
 

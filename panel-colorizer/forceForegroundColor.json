@@ -1,0 +1,145 @@
+{
+ "widgets": [
+  {
+   "name": "main-tray",
+   "id": -1,
+   "method": {
+    "mask": false,
+    "multiEffect": true
+   },
+   "reload": false,
+   "keepOriginal": false
+  },
+  {
+   "name": "tray-icon tray app opendeck",
+   "id": -1,
+   "method": {
+    "mask": false,
+    "multiEffect": true
+   },
+   "reload": false,
+   "keepOriginal": false
+  },
+  {
+   "name": "vesktop_status_icon_1",
+   "id": -1,
+   "method": {
+    "mask": false,
+    "multiEffect": true
+   },
+   "reload": false,
+   "keepOriginal": false
+  },
+  {
+   "name": "YouTube Music Desktop App_status_icon_1",
+   "id": -1,
+   "method": {
+    "mask": false,
+    "multiEffect": true
+   },
+   "reload": false,
+   "keepOriginal": false
+  },
+  {
+   "name": "Cachy-Update",
+   "id": -1,
+   "method": {
+    "mask": false,
+    "multiEffect": true
+   },
+   "reload": false,
+   "keepOriginal": false
+  },
+  {
+   "name": "ch.chiefzockt.LocalMixer",
+   "id": -1,
+   "method": {
+    "mask": false,
+    "multiEffect": true
+   },
+   "reload": false,
+   "keepOriginal": false
+  },
+  {
+   "name": "steam",
+   "id": -1,
+   "method": {
+    "mask": false,
+    "multiEffect": true
+   },
+   "reload": false,
+   "keepOriginal": false
+  },
+  {
+   "name": "Steam",
+   "id": -1,
+   "method": {
+    "mask": false,
+    "multiEffect": true
+   },
+   "reload": false,
+   "keepOriginal": false
+  },
+  {
+   "name": "Vesktop",
+   "id": -1,
+   "method": {
+    "mask": false,
+    "multiEffect": true
+   },
+   "reload": false,
+   "keepOriginal": false
+  },
+  {
+   "name": "vesktop",
+   "id": -1,
+   "method": {
+    "mask": false,
+    "multiEffect": true
+   },
+   "reload": false,
+   "keepOriginal": false
+  },
+  {
+   "name": "EpicGamesLauncher",
+   "id": -1,
+   "method": {
+    "mask": false,
+    "multiEffect": true
+   },
+   "reload": false,
+   "keepOriginal": false
+  },
+  {
+   "name": "epicgameslauncher.exe",
+   "id": -1,
+   "method": {
+    "mask": false,
+    "multiEffect": true
+   },
+   "reload": false,
+   "keepOriginal": false
+  },
+  {
+   "name": "heroic",
+   "id": -1,
+   "method": {
+    "mask": false,
+    "multiEffect": true
+   },
+   "reload": false,
+   "keepOriginal": false
+  },
+  {
+   "name": "lutris",
+   "id": -1,
+   "method": {
+    "mask": false,
+    "multiEffect": true
+   },
+   "reload": false,
+   "keepOriginal": false
+  }
+ ],
+ "reloadInterval": 250
+}
