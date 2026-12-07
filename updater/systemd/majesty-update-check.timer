@@ -1,0 +1,10 @@
+[Unit]
+Description=Weekly check for a new Majesty rice release
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=1w
+Persistent=true
+
+[Install]
+WantedBy=timers.target

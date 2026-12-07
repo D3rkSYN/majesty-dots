@@ -8,16 +8,19 @@ import org.kde.plasma.private.sessions as Sessions
 import org.kde.coreaddons as KCoreAddons
 import org.kde.kirigami as Kirigami
 
+// Majesty application menu v2: centred command layout.
+// Greeting header, big search, pinned medallions, category chips, list of apps in columns, footer.
 PlasmoidItem {
     id: root
 
-    // ── palette ────────────────────────────────────────────────────
+    // ── palette (majesty-theme rewrites these hex values for other variants) ──
     readonly property color red:     "#ff2d2d"
     readonly property color redMid:  "#ff5a5a"
     readonly property color redSoft: "#ff7a7a"
     readonly property color redDeep: "#2a0606"
     readonly property color txt:     "#e6dede"
     readonly property color dim:     "#7a6f6f"
+    readonly property color line:    "#3a1414"
 
     FontLoader { id: anurati; source: "../fonts/Anurati.otf" }
     FontLoader { id: poppins; source: "../fonts/Poppins.ttf" }
@@ -26,7 +29,7 @@ PlasmoidItem {
     toolTipMainText: "Majesty"
     toolTipSubText: "Applications"
 
-    // ── models ─────────────────────────────────────────────────────
+    // ── models ──
     Kicker.RootModel {
         id: rootModel
         autoPopulate: false
@@ -43,13 +46,11 @@ PlasmoidItem {
         showPowerSession: false
         showFavoritesPlaceholder: false
         Component.onCompleted: {
-            // share the pinned apps with the old Kickoff
             favoritesModel.initForClient("org.kde.plasma.kickoff.favorites.instance-217")
             refresh()
         }
         onRefreshed: root.pickCategory(root.catIndex)
     }
-
     Kicker.RunnerModel {
         id: runnerModel
         appletInterface: root
@@ -57,7 +58,6 @@ PlasmoidItem {
         favoritesModel: rootModel.favoritesModel
         query: root.query
     }
-
     Sessions.SessionManagement { id: session }
     KCoreAddons.KUser { id: kuser }
 
@@ -65,7 +65,7 @@ PlasmoidItem {
     property int catIndex: 0
     property var catModel: null
     readonly property bool searching: query.length > 0
-    readonly property var gridModel: searching
+    readonly property var listModel: searching
         ? (runnerModel.count > 0 ? runnerModel.modelForRow(0) : null)
         : catModel
 
@@ -73,46 +73,37 @@ PlasmoidItem {
         catIndex = Math.max(0, Math.min(i, rootModel.count - 1))
         catModel = rootModel.modelForRow(catIndex)
     }
-
-    // faster, smooth wheel scrolling for the popup views
-    readonly property real wheelSpeed: 5.5
-    function wheelScroll(view, anim, e) {
-        const dy = (e.pixelDelta.y !== 0 ? e.pixelDelta.y * 2.5 : e.angleDelta.y / 120 * 60 * wheelSpeed)
-        const maxY = view.originY + Math.max(0, view.contentHeight - view.height)
-        const from = anim.running ? anim.to : view.contentY
-        anim.stop()
-        anim.from = view.contentY
-        anim.to = Math.max(view.originY, Math.min(maxY, from - dy))
-        anim.start()
-    }
-
     function launch(model, index) {
         if (!model) return
         model.trigger(index, "", null)
         root.expanded = false
     }
-
     function toggleFavorite(model, index, favoriteId) {
         if (!model || !favoriteId) return
         const fav = rootModel.favoritesModel
-        model.trigger(index, fav.isFavorite(favoriteId) ? "_kicker_favorite_remove" : "_kicker_favorite_add",
-                      { favoriteModel: fav, favoriteId: favoriteId })
+        if (fav.isFavorite(favoriteId)) fav.removeFavorite(favoriteId)
+        else fav.addFavorite(favoriteId)
     }
-
-    onExpandedChanged: {
-        // only reset root.query: assigning runnerModel.query directly
-        // would break its binding to the search field
-        if (root.expanded) query = ""
+    function wheelScroll(view, anim, e, horizontal) {
+        const d = (e.pixelDelta.y !== 0 ? e.pixelDelta.y * 2.5 : e.angleDelta.y / 120 * 300)
+        const prop = horizontal ? "contentX" : "contentY"
+        const origin = horizontal ? view.originX : view.originY
+        const span = horizontal ? view.contentWidth - view.width : view.contentHeight - view.height
+        const max = origin + Math.max(0, span)
+        const from = anim.running ? anim.to : view[prop]
+        anim.stop(); anim.property = prop; anim.from = view[prop]
+        anim.to = Math.max(origin, Math.min(max, from - d))
+        anim.start()
     }
+    onExpandedChanged: if (root.expanded) query = ""
 
-    // ── panel button ───────────────────────────────────────────────
+    // ── panel button: the crown ──
     compactRepresentation: MouseArea {
         id: btn
         hoverEnabled: true
         Layout.minimumWidth: height
         Layout.preferredWidth: height
         onClicked: root.expanded = !root.expanded
-
         Rectangle {
             anchors.centerIn: parent
             width: parent.height * 0.82; height: width
@@ -122,468 +113,421 @@ PlasmoidItem {
             Behavior on opacity { NumberAnimation { duration: 200 } }
         }
         Image {
-            id: crown
             anchors.centerIn: parent
-            // the panel island frame sits ~1px left of the widget's own centre
             anchors.horizontalCenterOffset: -1
             width: parent.height * 0.56; height: width
             source: "../icons/crown.svg"
             sourceSize: Qt.size(width * 2, height * 2)
             scale: btn.pressed ? 0.88 : (btn.containsMouse ? 1.08 : 1)
             Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack } }
-            layer.enabled: true
-            layer.effect: MultiEffect {
-                shadowEnabled: btn.containsMouse || root.expanded
-                shadowColor: root.red
-                shadowBlur: 0.9
-                shadowHorizontalOffset: 0; shadowVerticalOffset: 0
-            }
         }
     }
 
-    // ── popup ──────────────────────────────────────────────────────
+    // ── popup ──
     fullRepresentation: FocusScope {
         id: full
-        Layout.preferredWidth: 1000
-        Layout.preferredHeight: 640
-        Layout.minimumWidth: 860
-        Layout.minimumHeight: 560
+        Layout.preferredWidth: 720
+        Layout.preferredHeight: 560
+        Layout.minimumWidth: 640
+        Layout.minimumHeight: 480
         focus: true
 
         property date now: new Date()
-        Timer { interval: 30000; running: root.expanded; repeat: true; triggeredOnStart: true
+        Timer { interval: 20000; running: root.expanded; repeat: true; triggeredOnStart: true
                 onTriggered: full.now = new Date() }
 
+        readonly property string greeting: {
+            const h = now.getHours()
+            return h < 5 ? "GOOD NIGHT" : h < 12 ? "GOOD MORNING" : h < 18 ? "GOOD AFTERNOON" : "GOOD EVENING"
+        }
+
+        // one gentle entrance: fade and rise
+        property real enter: 1
+        NumberAnimation { id: enterAnim; target: full; property: "enter"; from: 0; to: 1; duration: 260; easing.type: Easing.OutCubic }
         Connections {
             target: root
             function onExpandedChanged() {
-                if (root.expanded) { search.text = ""; search.forceActiveFocus(); grid.currentIndex = 0 }
+                if (root.expanded) {
+                    search.text = ""; search.forceActiveFocus(); list.currentIndex = -1; enterAnim.restart()
+                }
             }
         }
 
-        RowLayout {
+        Item {
+            id: stage
             anchors.fill: parent
-            anchors.margins: 8
-            spacing: 0
+            anchors.margins: 16
+            opacity: full.enter
+            transform: Translate { y: (1 - full.enter) * 14 }
 
-            // ════ SIDEBAR ════════════════════════════════════════
-            ColumnLayout {
-                Layout.preferredWidth: 250
-                Layout.fillHeight: true
-                spacing: 0
+            // ════ header ════
+            Item {
+                id: header
+                width: parent.width; height: 62
 
-                // clock header — same look as the desktop clock
-                Text {
-                    Layout.leftMargin: 18
-                    Layout.topMargin: 6
-                    text: Qt.locale("en_US").toString(full.now, "dddd").toUpperCase()
-                    font.family: anurati.name
-                    font.pixelSize: 30
-                    font.letterSpacing: 8
-                    color: root.red
+                Image {
+                    id: crownBig
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 32; height: 32
+                    source: "../icons/crown.svg"
+                    sourceSize: Qt.size(64, 64)
                 }
-                Text {
-                    Layout.leftMargin: 20
-                    Layout.topMargin: 2
-                    text: Qt.locale("en_US").toString(full.now, "dd MMM yyyy").toUpperCase()
-                          + "   ·   " + Qt.formatTime(full.now, "HH:mm")
-                    font.family: poppins.name
-                    font.pixelSize: 11
-                    font.letterSpacing: 3
-                    color: root.redSoft
-                }
-
-                // user
-                RowLayout {
-                    Layout.leftMargin: 18
-                    Layout.topMargin: 22
-                    Layout.bottomMargin: 18
-                    spacing: 12
-                    Item {
-                        width: 40; height: 40
-                        Image {
-                            id: face
-                            anchors.fill: parent; anchors.margins: 2
-                            source: kuser.faceIconUrl
-                            // motif sits low/left in the picture: crop to the crown+head so it is centred in the circle
-                            sourceSize: Qt.size(512, 512)
-                            sourceClipRect: Qt.rect(55, 20, 420, 420)
-                            fillMode: Image.PreserveAspectCrop
-                            visible: false
-                        }
-                        Rectangle { id: faceMask; anchors.fill: parent; anchors.margins: 2; radius: width / 2; antialiasing: true; visible: false; layer.enabled: true; layer.smooth: true }
-                        MultiEffect {
-                            anchors.fill: parent; anchors.margins: 2
-                            source: face
-                            maskThresholdMin: 0.5; maskSpreadAtMin: 1.0
-                            visible: face.status === Image.Ready
-                            maskEnabled: true; maskSource: faceMask
-                            saturation: -1
-                        }
-                        Text {
-                            anchors.centerIn: parent
-                            visible: face.status !== Image.Ready
-                            text: "♛"; color: root.red; font.pixelSize: 20
-                        }
-                        Rectangle { anchors.fill: parent; radius: width / 2; color: "transparent"; border.color: root.red; border.width: 1.5 }
+                Column {
+                    anchors.left: crownBig.right; anchors.leftMargin: 12
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 6
+                    Text {
+                        text: full.greeting
+                        font.family: anurati.name; font.pixelSize: 21; font.letterSpacing: 5
+                        color: root.red
                     }
-                    Column {
-                        Text {
-                            text: (kuser.fullName || kuser.loginName).toUpperCase()
-                            font.family: poppins.name; font.pixelSize: 13; font.letterSpacing: 4
-                            color: root.txt
-                        }
-                        Text {
-                            text: "YOUR MAJESTY"
-                            font.family: poppins.name; font.pixelSize: 9; font.letterSpacing: 4
-                            color: root.dim
-                        }
+                    Text {
+                        text: (kuser.fullName || kuser.loginName).toUpperCase()
+                              + "   ·   " + Qt.locale("en_US").toString(full.now, "dddd dd MMM").toUpperCase()
+                        font.family: poppins.name; font.pixelSize: 10; font.letterSpacing: 3
+                        color: root.dim
                     }
                 }
+                Text {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Qt.formatTime(full.now, "HH:mm")
+                    font.family: anurati.name; font.pixelSize: 28; font.letterSpacing: 3
+                    color: root.txt
+                }
+            }
+
+            // ════ search ════
+            Item {
+                id: searchBox
+                y: header.height + 8
+                width: parent.width; height: 42
 
                 Rectangle {
-                    Layout.fillWidth: true; Layout.leftMargin: 18; Layout.rightMargin: 18
-                    height: 1
-                    gradient: Gradient { orientation: Gradient.Horizontal
-                        GradientStop { position: 0; color: root.red }
-                        GradientStop { position: 1; color: "transparent" } }
+                    anchors.fill: parent
+                    radius: height / 2
+                    color: "#0d0606"
+                    border.width: 1
+                    border.color: search.activeFocus ? root.red : root.line
+                    Behavior on border.color { ColorAnimation { duration: 180 } }
                 }
-
-                // categories
-                ListView {
-                    id: cats
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    Layout.topMargin: 12
-                    clip: true
-                    model: rootModel
-                    currentIndex: root.catIndex
-                    NumberAnimation { id: catsAnim; target: cats; property: "contentY"; duration: 200; easing.type: Easing.OutCubic }
-                    WheelHandler {
-                        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-                        onWheel: (e) => { root.wheelScroll(cats, catsAnim, e); e.accepted = true }
+                Kirigami.Icon {
+                    id: lens
+                    anchors.left: parent.left; anchors.leftMargin: 16
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 16; height: 16
+                    source: "search"
+                    isMask: true
+                    color: search.activeFocus ? root.red : root.dim
+                }
+                TextInput {
+                    id: search
+                    anchors.left: lens.right; anchors.leftMargin: 14
+                    anchors.right: hint.left; anchors.rightMargin: 14
+                    anchors.verticalCenter: parent.verticalCenter
+                    font.family: poppins.name; font.pixelSize: 14
+                    color: root.txt
+                    selectionColor: root.red; selectedTextColor: "#000000"
+                    cursorDelegate: Rectangle {
+                        width: 2; color: root.red
+                        SequentialAnimation on opacity { loops: Animation.Infinite; running: search.activeFocus
+                            NumberAnimation { to: 0; duration: 500 } NumberAnimation { to: 1; duration: 500 } }
                     }
-                    boundsBehavior: Flickable.StopAtBounds
-                    delegate: MouseArea {
-                        id: catItem
-                        width: ListView.view.width
-                        height: 34
-                        hoverEnabled: true
-                        readonly property bool active: index === root.catIndex && !root.searching
-                        onClicked: { root.pickCategory(index); search.text = ""; grid.currentIndex = 0 }
-                        onContainsMouseChanged: if (containsMouse && !root.searching) hoverSwitch.restart()
-                        Timer { id: hoverSwitch; interval: 180
-                                onTriggered: if (catItem.containsMouse) root.pickCategory(index) }
-
-                        Rectangle {
-                            anchors.left: parent.left; anchors.leftMargin: 18
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: catItem.active ? 14 : (catItem.containsMouse ? 6 : 0); height: 2
-                            color: root.red
-                            Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-                        }
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            x: catItem.active ? 42 : (catItem.containsMouse ? 32 : 22)
-                            Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-                            width: parent.width - x - 10
-                            elide: Text.ElideRight
-                            text: (model.display || "").toUpperCase()
-                            font.family: poppins.name
-                            font.pixelSize: 12
-                            font.letterSpacing: 3
-                            color: catItem.active ? root.red : (catItem.containsMouse ? root.txt : root.dim)
-                            Behavior on color { ColorAnimation { duration: 150 } }
-                        }
-                    }
-                }
-
-                // power
-                RowLayout {
-                    Layout.alignment: Qt.AlignHCenter
-                    Layout.topMargin: 10
-                    Layout.bottomMargin: 6
-                    spacing: 14
-                    PowerButton { icon: "system-lock-screen"; tip: "LOCK";     onClicked: { root.expanded = false; session.lock() } }
-                    PowerButton { icon: "system-log-out";     tip: "LOGOUT";   onClicked: { root.expanded = false; session.requestLogout() } }
-                    PowerButton { icon: "system-reboot";      tip: "REBOOT";   onClicked: { root.expanded = false; session.requestReboot() } }
-                    PowerButton { icon: "system-shutdown";    tip: "SHUTDOWN"; danger: true
-                                  onClicked: { root.expanded = false; session.requestShutdown() } }
-                }
-                Text {
-                    id: powerTip
-                    Layout.alignment: Qt.AlignHCenter
-                    Layout.bottomMargin: 4
-                    text: " "
-                    font.family: poppins.name; font.pixelSize: 9; font.letterSpacing: 5
-                    color: root.redSoft
-                }
-            }
-
-            // vertical divider
-            Rectangle {
-                Layout.fillHeight: true
-                Layout.topMargin: 20; Layout.bottomMargin: 20
-                width: 1
-                gradient: Gradient {
-                    GradientStop { position: 0; color: "transparent" }
-                    GradientStop { position: 0.5; color: root.redDeep }
-                    GradientStop { position: 1; color: "transparent" }
-                }
-            }
-
-            // ════ MAIN ═══════════════════════════════════════════
-            ColumnLayout {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                Layout.leftMargin: 26
-                Layout.rightMargin: 14
-                spacing: 14
-
-                // search
-                Item {
-                    Layout.fillWidth: true
-                    Layout.topMargin: 10
-                    Layout.preferredHeight: 44
-
-                    Kirigami.Icon {
-                        id: searchIcon
-                        anchors.left: parent.left
+                    focus: true
+                    onTextChanged: { root.query = text; list.currentIndex = text ? 0 : -1 }
+                    Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 18; height: 18
-                        source: "search"
-                        isMask: true
-                        color: search.activeFocus ? root.red : root.dim
-                    }
-                    TextInput {
-                        id: search
-                        anchors.left: searchIcon.right; anchors.leftMargin: 14
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        font.family: poppins.name
-                        font.pixelSize: 18
-                        font.letterSpacing: 2
-                        color: root.txt
-                        selectionColor: "#b21414"
-                        selectedTextColor: "#ffffff"
-                        cursorDelegate: Rectangle {
-                            width: 2; color: root.red
-                            SequentialAnimation on opacity { loops: Animation.Infinite; running: true
-                                NumberAnimation { to: 0; duration: 500 } NumberAnimation { to: 1; duration: 500 } }
-                        }
-                        focus: true
-                        onTextChanged: { root.query = text; grid.currentIndex = 0 }
-
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            visible: !search.text
-                            text: "S E A R C H   T H E   R E A L M"
-                            font.family: poppins.name
-                            font.pixelSize: 13
-                            font.letterSpacing: 3
-                            color: root.dim
-                        }
-
-                        Keys.onPressed: (e) => {
-                            if (e.key === Qt.Key_Escape) {
-                                if (text) text = ""; else root.expanded = false
-                                e.accepted = true
-                            } else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) {
-                                root.launch(root.gridModel, Math.max(0, grid.currentIndex)); e.accepted = true
-                            } else if (e.key === Qt.Key_Down) {
-                                grid.forceActiveFocus(); e.accepted = true
-                            }
-                        }
-                    }
-                    Rectangle {
-                        anchors.bottom: parent.bottom
-                        width: parent.width; height: 1
-                        color: root.redDeep
-                    }
-                    Rectangle {
-                        anchors.bottom: parent.bottom
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: search.activeFocus ? parent.width : 0; height: 2
-                        color: root.red
-                        Behavior on width { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
-                    }
-                }
-
-                // pinned
-                Column {
-                    Layout.fillWidth: true
-                    spacing: 8
-                    visible: !root.searching && pinned.count > 0
-                    SectionLabel { text: "PINNED" }
-                    ListView {
-                        id: pinned
-                        width: parent.width
-                        height: 74
-                        orientation: ListView.Horizontal
-                        spacing: 6
-                        clip: true
-                        interactive: contentWidth > width
-                        model: rootModel.favoritesModel
-                        delegate: AppTile {
-                            width: 80; height: 74; iconSize: 36; compact: true
-                            onActivated: root.launch(rootModel.favoritesModel, index)
-                            onToggleFav: root.toggleFavorite(rootModel.favoritesModel, index, model.favoriteId)
-                        }
-                    }
-                }
-
-                SectionLabel {
-                    text: root.searching
-                          ? (runnerModel.count > 0 && root.gridModel && root.gridModel.count > 0 ? "RESULTS" : "NOTHING FOUND")
-                          : (rootModel.count > 0 ? (rootModel.data(rootModel.index(root.catIndex, 0), Qt.DisplayRole) || "").toUpperCase() : "")
-                }
-
-                // app grid
-                GridView {
-                    id: grid
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    clip: true
-                    model: root.gridModel
-                    readonly property int cols: Math.max(4, Math.floor(width / 118))
-                    cellWidth: Math.floor(width / cols)
-                    cellHeight: 108
-                    maximumFlickVelocity: 6000
-                    flickDeceleration: 2500
-                    NumberAnimation { id: gridAnim; target: grid; property: "contentY"; duration: 220; easing.type: Easing.OutCubic }
-                    WheelHandler {
-                        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-                        onWheel: (e) => { root.wheelScroll(grid, gridAnim, e); e.accepted = true }
-                    }
-                    boundsBehavior: Flickable.StopAtBounds
-                    keyNavigationWraps: false
-                    highlightFollowsCurrentItem: true
-                    highlight: Item {}
-                    delegate: AppTile {
-                        width: grid.cellWidth; height: grid.cellHeight
-                        selected: GridView.isCurrentItem && grid.activeFocus
-                        onActivated: root.launch(grid.model, index)
-                        onToggleFav: root.toggleFavorite(grid.model, index, model.favoriteId)
+                        visible: !search.text
+                        text: "Search apps, files, settings …"
+                        font: search.font
+                        color: root.dim
                     }
                     Keys.onPressed: (e) => {
-                        if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { root.launch(model, currentIndex); e.accepted = true }
-                        else if (e.key === Qt.Key_Escape) { root.expanded = false; e.accepted = true }
-                        else if (e.key === Qt.Key_Up && currentIndex < cols) { search.forceActiveFocus(); e.accepted = true }
-                        else if (e.text.length > 0 && e.text.trim().length > 0 && !(e.modifiers & Qt.ControlModifier)) {
-                            search.text += e.text; search.forceActiveFocus(); e.accepted = true
-                        }
-                    }
-
-                    // fade the grid out at the bottom edge
-                    Rectangle {
-                        anchors.bottom: parent.bottom
-                        width: parent.width; height: 28
-                        gradient: Gradient {
-                            GradientStop { position: 0; color: "transparent" }
-                            GradientStop { position: 1; color: "#070707" }
+                        if (e.key === Qt.Key_Escape) { if (text) text = ""; else root.expanded = false; e.accepted = true }
+                        else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) {
+                            root.launch(root.listModel, Math.max(0, list.currentIndex)); e.accepted = true
+                        } else if (e.key === Qt.Key_Down) {
+                            list.currentIndex = Math.max(0, list.currentIndex); list.forceActiveFocus(); e.accepted = true
                         }
                     }
                 }
-
                 Text {
-                    Layout.alignment: Qt.AlignRight
-                    text: "RIGHT CLICK  ·  PIN / UNPIN"
-                    font.family: poppins.name; font.pixelSize: 8; font.letterSpacing: 3
-                    color: "#4a3f3f"
+                    id: hint
+                    anchors.right: parent.right; anchors.rightMargin: 22
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: root.searching ? "ENTER ↵" : ""
+                    font.family: poppins.name; font.pixelSize: 11; font.letterSpacing: 3
+                    color: root.red
+                }
+            }
+
+            // ════ pinned medallions ════
+            Item {
+                id: pinBox
+                y: searchBox.y + searchBox.height + 14
+                width: parent.width
+                height: visible ? 92 : 0
+                visible: !root.searching && pinned.count > 0
+
+                SectionTitle { id: pinTitle; text: "PINNED" }
+                ListView {
+                    id: pinned
+                    anchors.top: pinTitle.bottom; anchors.topMargin: 8
+                    width: parent.width; height: 70
+                    orientation: ListView.Horizontal
+                    spacing: 6
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    model: rootModel.favoritesModel
+                    NumberAnimation { id: pinAnim; target: pinned; duration: 220; easing.type: Easing.OutCubic }
+                    WheelHandler { onWheel: (e) => { root.wheelScroll(pinned, pinAnim, e, true); e.accepted = true } }
+                    delegate: MouseArea {
+                        id: med
+                        width: 72; height: 70
+                        hoverEnabled: true
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        onClicked: (m) => m.button === Qt.RightButton
+                            ? root.toggleFavorite(rootModel.favoritesModel, index, model.favoriteId)
+                            : root.launch(rootModel.favoritesModel, index)
+                        Rectangle {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: 2
+                            width: 44; height: 44; radius: 22
+                            color: med.containsMouse ? root.redDeep : "transparent"
+                            border.width: 1
+                            border.color: med.containsMouse ? root.red : root.line
+                            Behavior on border.color { ColorAnimation { duration: 160 } }
+                            Kirigami.Icon {
+                                anchors.centerIn: parent
+                                width: 24; height: 24
+                                source: model.decoration
+                                scale: med.pressed ? 0.9 : 1
+                            }
+                        }
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: 52
+                            width: parent.width - 6
+                            horizontalAlignment: Text.AlignHCenter
+                            elide: Text.ElideRight
+                            text: model.display || ""
+                            font.family: poppins.name; font.pixelSize: 9
+                            color: med.containsMouse ? root.txt : root.dim
+                        }
+                    }
+                }
+            }
+
+            // ════ category chips ════
+            ListView {
+                id: chips
+                y: pinBox.y + pinBox.height + (pinBox.visible ? 8 : 0)
+                width: parent.width; height: root.searching ? 0 : 26
+                visible: !root.searching
+                orientation: ListView.Horizontal
+                spacing: 8
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                model: rootModel
+                NumberAnimation { id: chipAnim; target: chips; duration: 220; easing.type: Easing.OutCubic }
+                WheelHandler { onWheel: (e) => { root.wheelScroll(chips, chipAnim, e, true); e.accepted = true } }
+                delegate: MouseArea {
+                    id: chip
+                    readonly property bool active: index === root.catIndex
+                    readonly property bool named: (model.display || "").length > 0
+                    visible: named
+                    width: named ? chipText.implicitWidth + 24 : -chips.spacing; height: 26
+                    hoverEnabled: true
+                    onClicked: { root.pickCategory(index); list.currentIndex = -1; list.positionViewAtBeginning() }
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: height / 2
+                        color: chip.active ? root.red : (chip.containsMouse ? root.redDeep : "transparent")
+                        border.width: 1
+                        border.color: chip.active ? root.red : (chip.containsMouse ? root.redMid : root.line)
+                        Behavior on color { ColorAnimation { duration: 160 } }
+                    }
+                    Text {
+                        id: chipText
+                        anchors.centerIn: parent
+                        text: (model.display || "").toUpperCase()
+                        font.family: poppins.name; font.pixelSize: 9; font.letterSpacing: 2
+                        font.weight: chip.active ? Font.DemiBold : Font.Normal
+                        color: chip.active ? "#0a0000" : (chip.containsMouse ? root.txt : root.dim)
+                    }
+                }
+            }
+
+            // ════ app list: rows in columns ════
+            SectionTitle {
+                id: listTitle
+                y: (root.searching ? searchBox.y + searchBox.height + 14 : chips.y + chips.height + 12)
+                text: root.searching
+                      ? (root.listModel && root.listModel.count > 0 ? "RESULTS" : "NOTHING FOUND")
+                      : (rootModel.count > 0
+                         ? (rootModel.data(rootModel.index(root.catIndex, 0), Qt.DisplayRole) || "").toUpperCase() : "")
+            }
+            GridView {
+                id: list
+                anchors.top: listTitle.bottom; anchors.topMargin: 6
+                anchors.bottom: footer.top; anchors.bottomMargin: 8
+                width: parent.width
+                clip: true
+                model: root.listModel
+                readonly property int cols: 3
+                cellWidth: Math.floor(width / cols)
+                cellHeight: 44
+                currentIndex: -1
+                boundsBehavior: Flickable.StopAtBounds
+                highlight: Item {}
+                NumberAnimation { id: listAnim; target: list; duration: 240; easing.type: Easing.OutCubic }
+                WheelHandler { onWheel: (e) => { root.wheelScroll(list, listAnim, e, false); e.accepted = true } }
+                delegate: MouseArea {
+                    id: row
+                    width: list.cellWidth; height: list.cellHeight
+                    hoverEnabled: true
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    readonly property bool lit: containsMouse || (GridView.isCurrentItem && list.activeFocus)
+                                                || (GridView.isCurrentItem && root.searching)
+                    onClicked: (m) => m.button === Qt.RightButton
+                        ? root.toggleFavorite(list.model, index, model.favoriteId)
+                        : root.launch(list.model, index)
+
+                    Rectangle {
+                        anchors.fill: parent; anchors.margins: 3
+                        radius: 8
+                        color: row.lit ? root.redDeep : "transparent"
+                        Behavior on color { ColorAnimation { duration: 140 } }
+                    }
+                    Rectangle {      // red accent bar that slides in
+                        x: 3; y: 12
+                        width: 2; height: parent.height - 24
+                        color: root.red
+                        opacity: row.lit ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: 140 } }
+                    }
+                    Kirigami.Icon {
+                        id: ic
+                        x: row.lit ? 14 : 10
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 22; height: 22
+                        source: model.decoration
+                        Behavior on x { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                    }
+                    Column {
+                        anchors.left: ic.right; anchors.leftMargin: 9
+                        anchors.right: parent.right; anchors.rightMargin: 10
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 1
+                        Text {
+                            width: parent.width
+                            elide: Text.ElideRight
+                            text: model.display || ""
+                            font.family: poppins.name; font.pixelSize: 12
+                            color: row.lit ? "#ffffff" : root.txt
+                        }
+                        Text {
+                            width: parent.width
+                            visible: text.length > 0
+                            elide: Text.ElideRight
+                            text: model.description || ""
+                            font.family: poppins.name; font.pixelSize: 8
+                            color: row.lit ? root.redSoft : root.dim
+                        }
+                    }
+                }
+                Keys.onPressed: (e) => {
+                    if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { root.launch(model, currentIndex); e.accepted = true }
+                    else if (e.key === Qt.Key_Escape) { root.expanded = false; e.accepted = true }
+                    else if (e.key === Qt.Key_Up && currentIndex < cols) { search.forceActiveFocus(); e.accepted = true }
+                    else if (e.text.length > 0 && e.text.trim().length > 0 && !(e.modifiers & Qt.ControlModifier)) {
+                        search.text += e.text; search.forceActiveFocus(); e.accepted = true
+                    }
+                }
+            }
+
+            // ════ footer ════
+            Item {
+                id: footer
+                anchors.bottom: parent.bottom
+                width: parent.width; height: 42
+                Rectangle { width: parent.width; height: 1; color: root.line }
+
+                Row {
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.verticalCenterOffset: 4
+                    spacing: 12
+                    Item {
+                        width: 28; height: 28
+                        Image { id: face; anchors.fill: parent; source: kuser.faceIconUrl; visible: false
+                                fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(96, 96) }
+                        Rectangle { id: faceMask; anchors.fill: parent; radius: 14; visible: false; layer.enabled: true }
+                        MultiEffect { anchors.fill: parent; source: face; maskEnabled: true; maskSource: faceMask
+                                      visible: face.status === Image.Ready }
+                        Rectangle { anchors.fill: parent; radius: 14; color: "transparent"; border.color: root.red; border.width: 1 }
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "RIGHT CLICK TO PIN"
+                        font.family: poppins.name; font.pixelSize: 9; font.letterSpacing: 3
+                        color: root.dim
+                    }
+                }
+                Row {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.verticalCenterOffset: 4
+                    spacing: 6
+                    PowerBtn { icon: "system-lock-screen"; label: "LOCK";    onClicked: { root.expanded = false; session.lock() } }
+                    PowerBtn { icon: "system-suspend";     label: "SLEEP";   onClicked: { root.expanded = false; session.suspend() } }
+                    PowerBtn { icon: "system-log-out";     label: "LOG OUT"; onClicked: { root.expanded = false; session.requestLogout() } }
+                    PowerBtn { icon: "system-reboot";      label: "RESTART"; onClicked: { root.expanded = false; session.requestReboot() } }
+                    PowerBtn { icon: "system-shutdown";    label: "SHUT DOWN"; hot: true
+                               onClicked: { root.expanded = false; session.requestShutdown() } }
+                }
+                Text {      // label of the hovered power button
+                    id: powerLabel
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.verticalCenterOffset: 4
+                    font.family: poppins.name; font.pixelSize: 9; font.letterSpacing: 4
+                    color: root.red
                 }
             }
         }
 
-        // ── components ────────────────────────────────────────────
-        component SectionLabel: Row {
-            property alias text: label.text
+        // ── components ──
+        component SectionTitle: Row {
+            property alias text: st.text
             spacing: 10
-            Rectangle { width: 14; height: 2; color: root.red; anchors.verticalCenter: parent.verticalCenter }
-            Text {
-                id: label
-                font.family: poppins.name
-                font.pixelSize: 10
-                font.letterSpacing: 5
-                color: root.redSoft
-            }
+            Rectangle { width: 16; height: 1; color: root.red; anchors.verticalCenter: parent.verticalCenter }
+            Text { id: st; font.family: poppins.name; font.pixelSize: 9; font.letterSpacing: 4; color: root.redMid }
         }
 
-        component PowerButton: MouseArea {
+        component PowerBtn: MouseArea {
             id: pb
             property string icon
-            property string tip
-            property bool danger: false
-            width: 34; height: 34
+            property string label
+            property bool hot: false
+            width: 30; height: 30
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onContainsMouseChanged: powerTip.text = containsMouse ? tip : " "
-            Rectangle {
-                anchors.centerIn: parent
-                width: 24; height: 24
-                rotation: 45
-                color: pb.containsMouse ? (pb.danger ? root.red : "#1a0808") : "transparent"
-                border.color: pb.containsMouse ? root.red : root.redDeep
-                border.width: 1
-                Behavior on color { ColorAnimation { duration: 150 } }
-            }
-            Kirigami.Icon {
-                anchors.centerIn: parent
-                width: 14; height: 14
-                source: pb.icon
-                isMask: true
-                color: pb.containsMouse && pb.danger ? "#000000" : (pb.containsMouse ? root.red : root.redSoft)
-            }
-        }
-
-        component AppTile: MouseArea {
-            id: tile
-            property int iconSize: 46
-            property bool compact: false
-            property bool selected: false
-            signal activated()
-            signal toggleFav()
-            hoverEnabled: true
-            acceptedButtons: Qt.LeftButton | Qt.RightButton
-            onClicked: (m) => m.button === Qt.RightButton ? tile.toggleFav() : tile.activated()
-            readonly property bool lit: containsMouse || selected
-
+            onContainsMouseChanged: powerLabel.text = containsMouse ? label : ""
             Rectangle {
                 anchors.fill: parent
-                anchors.margins: 4
-                radius: 10
-                color: tile.lit ? "#140707" : "transparent"
-                border.color: tile.lit ? Qt.rgba(1, 0.18, 0.18, 0.45) : "transparent"
+                radius: width / 2
+                color: pb.containsMouse ? (pb.hot ? root.red : root.redDeep) : "transparent"
                 border.width: 1
+                border.color: pb.containsMouse ? root.red : "transparent"
                 Behavior on color { ColorAnimation { duration: 140 } }
             }
             Kirigami.Icon {
-                id: appIcon
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: tile.compact ? 8 : 14
-                width: tile.iconSize; height: tile.iconSize
-                source: model.decoration
-                scale: tile.pressed ? 0.9 : (tile.lit ? 1.12 : 1)
-                Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
-            }
-            Text {
-                anchors.top: appIcon.bottom; anchors.topMargin: tile.compact ? 6 : 10
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: parent.width - 14
-                horizontalAlignment: Text.AlignHCenter
-                elide: Text.ElideRight
-                text: model.display || ""
-                font.family: poppins.name
-                font.pixelSize: tile.compact ? 9 : 11
-                font.letterSpacing: 0.5
-                color: tile.lit ? root.red : root.txt
-                Behavior on color { ColorAnimation { duration: 140 } }
-            }
-            Rectangle {
-                anchors.bottom: parent.bottom; anchors.bottomMargin: 6
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: tile.lit ? 22 : 0; height: 2
-                color: root.red
-                Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                anchors.centerIn: parent
+                width: 15; height: 15
+                source: pb.icon
+                isMask: true
+                color: pb.containsMouse ? (pb.hot ? "#0a0000" : root.txt) : root.dim
             }
         }
     }

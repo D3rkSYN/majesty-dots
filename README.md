@@ -35,6 +35,20 @@ Then pick the widgets/effects in Plasma settings. Restart plasmashell with
 
 Undo lockscreen patch: `sudo sh lockscreen/unpatch.sh`.
 
+## Updates
+
+Releases are versioned (see [CHANGELOG.md](CHANGELOG.md) and the GitHub releases page).
+`install.sh` puts `majesty-update` into `~/.local/bin`:
+
+```sh
+majesty-update            # check, show what's new, install the newest release
+majesty-update --check    # only check
+systemctl --user enable --now majesty-update-check.timer   # weekly check with a desktop notification
+```
+
+The updater only refreshes the user-level parts. If the changelog mentions the lockscreen,
+SDDM or Plymouth, re-run those installers with `sudo`.
+
 ## Also used (not included, install separately)
 - Window open effect: Burn-My-Windows KWin port (`fire`)
 - Panel Colorizer, Smart Video Wallpaper Reborn

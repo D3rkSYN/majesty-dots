@@ -1,0 +1,66 @@
+#!/bin/sh
+# majesty-update: check GitHub for a newer Majesty release and install it.
+#
+#   majesty-update            check, show what's new, ask, then update
+#   majesty-update --check    only check (exit 0 = up to date, 10 = update available)
+#   majesty-update --notify   check quietly, send a desktop notification if there is an update
+#   majesty-update --yes      update without asking
+set -e
+REPO="D3rkSYN/majesty-dots"
+S="${XDG_DATA_HOME:-$HOME/.local/share}"
+STATE="$S/majesty"
+SRC="$STATE/src"
+INSTALLED="$(cat "$STATE/VERSION" 2>/dev/null || echo 0.0.0)"
+
+latest() {
+    curl -fsSL -H "Accept: application/vnd.github+json" \
+        "https://api.github.com/repos/$REPO/releases/latest" 2>/dev/null |
+        sed -n 's/.*"tag_name": *"v\{0,1\}\([^"]*\)".*/\1/p' | head -n1
+}
+# true if $1 is a newer version than $2
+newer() { [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -n1)" = "$1" ]; }
+
+LATEST="$(latest)"
+if [ -z "$LATEST" ]; then
+    [ "$1" = "--notify" ] && exit 0
+    echo "Could not reach GitHub to check for updates." >&2; exit 1
+fi
+
+if ! newer "$LATEST" "$INSTALLED"; then
+    [ "$1" = "--notify" ] || echo "Majesty is up to date ($INSTALLED)."
+    exit 0
+fi
+
+case "$1" in
+    --check)  echo "Update available: $INSTALLED -> $LATEST"; exit 10 ;;
+    --notify) command -v notify-send >/dev/null &&
+              notify-send -a Majesty -i system-software-update "Majesty $LATEST is available" \
+                          "You have $INSTALLED. Run majesty-update in a terminal to update."
+              exit 0 ;;
+esac
+
+echo "Majesty $LATEST is available (you have $INSTALLED)."
+mkdir -p "$STATE"
+if [ -d "$SRC/.git" ]; then
+    git -C "$SRC" fetch --tags --quiet origin
+else
+    rm -rf "$SRC"; git clone --quiet "https://github.com/$REPO.git" "$SRC"
+fi
+
+# what's new: every changelog section newer than the installed version
+echo; echo "What's new:"
+awk -v cur="$INSTALLED" '
+    /^## \[/ { v = $2; gsub(/[\[\]]/, "", v); show = (v != cur); if (v == cur) exit }
+    show' "$SRC/CHANGELOG.md" 2>/dev/null || true
+echo
+
+if [ "$1" != "--yes" ]; then
+    printf "Install %s now? [Y/n] " "$LATEST"; read -r a
+    case "$a" in n|N|no|nein) echo "Cancelled."; exit 0 ;; esac
+fi
+
+git -C "$SRC" -c advice.detachedHead=false checkout --quiet "v$LATEST"
+sh "$SRC/install.sh"
+echo
+echo "Updated to $LATEST. Restart Plasma to load the new widgets:  systemctl --user restart plasma-plasmashell"
+echo "System parts (lockscreen / SDDM / Plymouth) are not touched; re-run their installers with sudo if the changelog mentions them."
